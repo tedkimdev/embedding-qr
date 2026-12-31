@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Icon choice test</title>
+<!-- Ranks the icons for 30 phrases with the model that visitors get. Needs WebGPU and downloads the model. -->
+<pre id="out">running</pre>
+<script type="module">
+import { embed } from "../src/embed.js";
+import { Picker } from "../src/pick.js";
+const picker = await Picker.load(), cases = await (await fetch("cases.json")).json(), lines = [];
+for (const subtract of [false, true]) for (const method of ["text", "picture", "both"]) {
+  const hits = { 1: 0, 3: 0 }, missed = [];
+  for (const [phrase, answers] of cases) {
+    const vector = picker.known.get(phrase + "#") ?? await embed(phrase), good = answers.split(" "), ids = picker.ranking(vector, method, subtract).map(i => i.id);
+    picker.known.set(phrase + "#", vector);
+    for (const k of [1, 3]) hits[k] += ids.slice(0, k).some(i => good.includes(i));
+    if (!good.includes(ids[0])) missed.push(`${phrase}: ${ids[0]}`);
+  }
+  lines.push(`${subtract ? "after " : "before"} subtracting, ${method.padEnd(7)} first ${hits[1]}/${cases.length}, first three ${hits[3]}/${cases.length}  ${missed.join("; ")}`);
+}
+out.textContent = lines.join("\n") + "\nFINISHED";
+</script>
+</html>

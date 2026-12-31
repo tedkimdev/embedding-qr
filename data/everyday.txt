@@ -1,0 +1,82 @@
+# Ordinary phrases people might write for a QR code. Their average is what every phrase shares, and src/pick.js subtracts it.
+# Keep the phrases of tests/cases.json out of this file, or the test would check against its own reference.
+신메뉴 출시 기념 할인 행사
+예약은 여기에서 해 주세요
+와이파이 비밀번호 안내
+우리 동네 작은 빵집
+매장 이용 안내
+주차장 위치 안내
+회원 가입하고 쿠폰 받기
+설문 조사에 참여해 주세요
+가족과 함께하는 주말 체험
+직원을 모집합니다
+오시는 길 안내
+단체 주문 문의
+조용히 공부하기 좋은 곳
+신랑 신부에게 축하 메시지 남기기
+아이들과 가기 좋은 식당
+전통 시장 먹거리 지도
+봄맞이 꽃 축제
+여름 휴가 특가
+가을 음악회 초대
+겨울 방학 특강
+중고 물건 나눔 장터
+도서관 이용 시간
+동네 병원 진료 안내
+약국 영업 시간
+반려동물 동반 가능 숙소
+요가 수업 시간표
+헬스장 무료 체험권
+필라테스 상담 예약
+미용실 첫 방문 할인
+네일숍 포트폴리오
+사진관 프로필 촬영
+제품 사용 설명서
+고객 센터 연결
+택배 보내는 방법
+배달 주문하기
+오늘의 점심 메뉴
+수제 맥주와 안주
+디저트가 맛있는 가게
+전시 작품 설명 듣기
+공연 예매하기
+영화 시사회 초대
+온라인 강의 신청
+영어 회화 스터디 모집
+개발자 채용 공고
+스타트업 소개 자료
+제 명함이에요
+유튜브 채널 구독하기
+인스타그램 팔로우
+캠핑장 예약
+바닷가 펜션
+렌터카 예약 안내
+버스 시간표 보기
+여행 일정 공유
+환경을 위한 작은 실천
+기부에 동참해 주세요
+자원봉사자 모집
+아파트 주민 공지
+이사 견적 받아 보기
+집 청소 서비스
+전자제품 수리 접수
+옷 수선 맡기기
+핸드메이드 액세서리
+농장에서 바로 온 채소
+건강 검진 예약
+보험 상담 신청
+생일 파티 초대장
+졸업을 축하합니다
+감사 인사를 전해요
+a cozy neighborhood restaurant
+book a table online
+join our newsletter
+download the app
+handmade gifts for friends
+summer music festival
+free trial for new members
+wedding photo album
+learn a new language
+open house this weekend
+travel guide for the city
+contact our support team

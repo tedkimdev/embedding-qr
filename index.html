@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-ko="문구에 맞는 그림 QR" data-en="QR codes with fitting drawings">문구에 맞는 그림 QR</title>
+<script src="src/lang.js"></script>
+<script src="src/compare.js"></script>
+<style>
+:root { --ink: #1b1b1b; --soft: #6a6660; --line: #d9d4ca; --desk: #eee9df; --paper: #fff; --accent: #b4491f; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--desk); color: var(--ink); font: 16px/1.5 "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
+main { max-width: 1080px; margin: 0 auto; padding: 40px 20px; display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 40px; align-items: start; }
+h1 { margin: 0 0 24px; font-size: 30px; line-height: 1.25; letter-spacing: -.02em; }
+label, .label { display: block; margin: 20px 0 6px; font-weight: 600; font-size: 14px; }
+input[type=text] { width: 100%; padding: 12px; font: inherit; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--paper); color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+#compare { grid-column: 1 / -1; }
+/* One row above the form: the link on the left, the language switch on the right. */
+.how, .lang { grid-row: 1; grid-column: 1 / -1; margin-bottom: -16px; align-self: center; }
+.how { justify-self: start; padding: 6px 12px; border: 1.5px solid var(--ink); border-radius: 8px; color: inherit; font-size: 14px; font-weight: 600; text-decoration: none; }
+#compare h2 { margin: 0 0 4px; font-size: 22px; } #compare p { margin: 0 0 14px; color: var(--soft); }
+.switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 600; font-size: 14px; }
+.switch button { padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 8px; background: none; }
+.switch button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.way { padding: 14px; border: 2px solid var(--line); border-radius: 10px; }
+.way.on { border-color: var(--ink); }
+.way h3 { margin: 0; font-size: 17px; } .way p { font-size: 14px; }
+.way > svg { display: block; width: 100%; height: auto; margin-bottom: 12px; background: var(--paper); }
+.way button { width: 100%; margin-top: 12px; padding: 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: none; font-weight: 600; }
+.way button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.lang { justify-self: end; }
+.lang button { border: 1.5px solid var(--line); border-radius: 8px; background: none; }
+.go { width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; }
+.icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.icons button { padding: 6px 2px 4px; border: 1.5px solid var(--line); border-radius: 8px; background: none; font-size: 11px; line-height: 1.25; }
+.icons button[aria-pressed=true] { background: var(--paper); border-color: var(--ink); }
+.icons button[aria-pressed=false] svg { opacity: .4; }
+.icons small { display: block; color: var(--accent); }
+.feedback { margin-top: 12px; font-size: 14px; } .feedback p { margin: 0 0 8px; color: var(--soft); }
+.feedback button { padding: 9px 12px; margin: 0 4px 4px 0; border: 1.5px solid var(--ink); border-radius: 8px; background: none; font-weight: 600; }
+.icons svg { display: block; width: 36px; height: 36px; margin: 0 auto 2px; }
+.paper { aspect-ratio: 1; background: var(--paper); box-shadow: 0 2px 14px rgb(60 50 30 / .14); display: grid; place-items: center; color: var(--soft); text-align: center; }
+.paper svg { width: 100%; height: 100%; display: block; }
+.paper.busy svg { opacity: .35; }
+#status { min-height: 48px; margin: 14px 0; }
+#status.bad { color: #a32018; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; padding: 11px; border: 1.5px solid var(--ink); border-radius: 8px; background: none; font-weight: 600; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 16px; } .how, .lang { margin-bottom: 0; } }
+@media (max-width: 420px) { .icons { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+<a class="how" href="how.html"><span data-l="ko" lang="ko">어떻게 만들어지는지 보기 →</span><span data-l="en" lang="en">See how it works →</span></a>
+<form id="form">
+  <h1><span data-l="ko" lang="ko">문구에 맞는 그림을<br>QR에 넣어 드려요</span><span data-l="en" lang="en">QR codes drawn<br>to fit your words</span></h1>
+  <label for="link"><span data-l="ko" lang="ko">링크</span><span data-l="en" lang="en">Link</span></label>
+  <input type="text" id="link" value="https://example.com/books" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com/menu">
+  <label for="phrase"><span data-l="ko" lang="ko">어떤 QR인가요?</span><span data-l="en" lang="en">What is it for?</span></label>
+  <input type="text" id="phrase" maxlength="200" autocomplete="off" data-attr="placeholder" data-placeholder-ko="고양이가 있는 작은 책방" data-placeholder-en="a small bookshop with a cat">
+  <div class="examples" id="examples" role="group" data-attr="aria-label" data-aria-label-ko="예시 문구" data-aria-label-en="Example phrases"></div>
+  <div class="model" id="model" hidden></div>
+  <button class="go"><span data-l="ko" lang="ko">QR 만들기</span><span data-l="en" lang="en">Make the QR code</span></button>
+  <div id="more" hidden>
+    <div class="label" id="icons-label"><span data-l="ko" lang="ko">어울리는 그림 (눌러서 넣고 빼기, 앞쪽일수록 크게)</span><span data-l="en" lang="en">Fitting drawings (click to add or remove, earlier ones are larger)</span></div>
+    <div class="icons" id="icons" role="group" aria-labelledby="icons-label"></div>
+    <div class="feedback" id="feedback" hidden><p id="moved"></p>
+      <button type="button" id="again"><span data-l="ko" lang="ko">내 선택으로 다시 추천받기</span><span data-l="en" lang="en">Suggest again from my choices</span></button>
+      <button type="button" id="undo"><span data-l="ko" lang="ko">처음 추천으로</span><span data-l="en" lang="en">Back to the first suggestions</span></button></div>
+  </div>
+</form>
+<section data-attr="aria-label" data-aria-label-ko="완성된 QR" data-aria-label-en="Finished QR code">
+  <div class="paper" id="paper"><div><span data-l="ko" lang="ko">링크와 문구를 쓰면<br>여기에 QR이 나와요</span><span data-l="en" lang="en">Fill in the form and<br>your QR code appears here</span></div></div>
+  <p id="status" role="status"></p>
+  <div class="row" id="actions" hidden>
+    <button type="button" id="shuffle"><span data-l="ko" lang="ko">다시 섞기</span><span data-l="en" lang="en">Shuffle</span></button>
+    <button type="button" id="png"><span data-l="ko" lang="ko">PNG 저장</span><span data-l="en" lang="en">Save PNG</span></button>
+    <button type="button" id="svg"><span data-l="ko" lang="ko">SVG 저장</span><span data-l="en" lang="en">Save SVG</span></button>
+  </div>
+</section>
+<section id="compare" hidden aria-labelledby="compare-title">
+  <h2 id="compare-title"><span data-l="ko" lang="ko">찾는 방식에 따라 이렇게 달라져요</span><span data-l="en" lang="en">What each way of choosing gives you</span></h2>
+  <p><span id="same"></span> <span data-l="ko" lang="ko">글 점수와 그림 점수는 범위가 달라서, 서로 비교하지 말고 같은 열 안에서만 비교하세요.</span><span data-l="en" lang="en">Description and picture scores have different ranges, so compare numbers only within one column.</span></p>
+  <div class="switch" id="subtract" role="group" aria-labelledby="subtract-label"><span id="subtract-label"><span data-l="ko" lang="ko">공통 성분 제거</span><span data-l="en" lang="en">Common component removal</span></span>
+    <button type="button" data-on="0" aria-pressed="false"><span data-l="ko" lang="ko">끄기</span><span data-l="en" lang="en">Off</span></button><button type="button" data-on="1" aria-pressed="true"><span data-l="ko" lang="ko">켜기</span><span data-l="en" lang="en">On</span></button></div>
+  <p><span data-l="ko" lang="ko">평소 문구 80개의 평균 벡터를 내 문구의 벡터에서 빼요. 그러면 어느 문구에나 있는 부분은 지워지고 이 문구만의 뜻이 남아서, 상관없는 그림이 덜 끼어들어요. 켰을 때 점수가 0보다 크면 평소보다 가깝다는 뜻이에요.</span><span data-l="en" lang="en">The average vector of 80 ordinary phrases is subtracted from the vector of your words. That removes what every phrase shares and leaves what is special about yours, so fewer unrelated drawings turn up. When it is on, a score above 0 means closer than usual.</span></p>
+  <div class="ways" id="ways"></div>
+</section>
+</main>
+<script type="module">
+import { USED, SHOWN, cleanLink, make as makeCode } from "./src/maker.js";
+import { explainError, paintExamples, start, translated, vectorFor } from "./src/page.js";
+
+const $ = id => document.getElementById(id);
+const WHY = { "full size": ["원본 크기일 때", "at full size"], "600 px": ["중간 크기일 때", "at medium size"], "far (180 px)": ["아주 작게 찍힐 때", "when very small"], "blurred": ["많이 흐릴 때", "when very blurry"], "tilted": ["비스듬할 때", "at an angle"], "dim": ["어두울 때", "in dim light"] };
+// Feedback on the icons, by id: votes is what the visitor clicked, applied is what the suggestions already follow.
+let votes = new Map(), applied = new Map();
+let picker = null, method = "text", subtract = true, ways = null, chosen = null, seed = 0, svg = "", turn = 0, last = null, message = null;
+
+// Keeps both languages, so the line follows the language switch.
+function say(ko, en, bad) { message = [ko, en]; $("status").textContent = T(ko, en); $("status").className = bad ? "bad" : ""; }
+
+// The code one method makes, with the icons it offers.
+async function codeBy(way, link, vector) {
+  const icons = picker.ranking(vector, way, subtract, applied).filter((i, n) => n < SHOWN || applied.get(i.id) === "like");
+  // Without a choice by hand: every liked icon, then the best others that were not disliked.
+  const best = [...icons.filter(i => applied.get(i.id) === "like"), ...icons.filter(i => !applied.has(i.id))].slice(0, USED);
+  const picked = icons.filter(i => chosen?.includes(i.id)), used = picked.length ? picked : icons.filter(i => best.includes(i));
+  return { ...await makeCode(link, used, seed), icons: icons.map(i => ({ ...i, on: used.includes(i) })) };
+}
+
+// With all set, every method makes its own code from the same input, and the chosen method's code is shown large.
+async function make(all) {
+  const mine = ++turn, current = (...line) => { if (mine === turn) say(...line); };
+  let link, data;
+  $("paper").classList.add("busy");
+  try {
+    link = cleanLink($("link").value);
+    const phrase = $("phrase").value.trim();
+    if (!phrase) return say("어떤 QR인지 한 줄로 써 주세요.", "Please describe the code in one line.", true);
+    const vector = await vectorFor(picker, phrase, $("model"), current);
+    // A newer request has replaced this one.
+    if (mine !== turn) return;
+    say("그리고 읽히는지 확인하는 중이에요…", "Drawing it and checking that it scans…");
+    if (all) {
+      const made = {};
+      for (const way of Object.keys(METHODS)) made[way] = await codeBy(way, link, vector);
+      if (mine !== turn) return;
+      ways = made;
+      data = ways[method];
+    } else data = await codeBy(method, link, vector);
+    if (mine !== turn) return;
+  } catch (e) {
+    if (mine === turn) explainError(e, say);
+    return;
+  } finally { if (mine === turn) $("paper").classList.remove("busy"); }
+  paintWays();
+  svg = data.svg;
+  $("paper").innerHTML = svg;
+  last = data.icons;
+  chosen = last.filter(i => i.on).map(i => i.id);
+  paintIcons();
+  $("more").hidden = $("actions").hidden = false;
+  const extra = ["", ""], add = (ko, en) => { extra[0] += " " + ko; extra[1] += " " + en; };
+  if (data.count < chosen.length) add(`자리가 부족해 그림은 ${data.count}개만 들어갔어요.`, `Only ${data.count} drawings fit.`);
+  if (new URL(link).hostname === "example.com") add("지금은 예시 링크예요. 쓰기 전에 내 링크로 바꿔 주세요.", "This is an example link. Put in your own before using the code.");
+  if (data.failed.length) say(`${data.failed.map(f => WHY[f][0]).join(", ")} 못 읽을 수 있어요. 다시 섞거나 그림을 줄여 보세요.${extra[0]}`, `It may not scan ${data.failed.map(f => WHY[f][1]).join(", ")}. Try shuffling or using fewer drawings.${extra[1]}`, true);
+  else say(`흉내 낸 ${data.checks}가지 촬영 상황에서 모두 읽혔어요. 인쇄하기 전에 휴대폰으로도 찍어 보세요.${extra[0]}`, `It could be read in all ${data.checks} simulated camera conditions. Try a real phone before printing.${extra[1]}`);
+}
+
+function paintWays() {
+  $("compare").hidden = false;
+  $("same").textContent = overlap({ text: ways.text.icons.filter(i => i.on), picture: ways.picture.icons.filter(i => i.on) });
+  $("ways").replaceChildren(...Object.entries(METHODS).map(([key, m]) => {
+    const card = document.createElement("article");
+    card.className = "way" + (key === method ? " on" : "");
+    card.innerHTML = `<h3>${T(...m.name)}</h3><p>${T(...m.how)}</p>${ways[key].svg}`;
+    const pick = Object.assign(document.createElement("button"), { type: "button", textContent: key === method ? T("지금 쓰는 방식", "In use") : T("이 방식으로 만들기", "Use this one") });
+    pick.dataset.method = key;
+    pick.setAttribute("aria-pressed", key === method);
+    card.append(scoreTable(key, ways[key].icons.filter(i => i.on)), pick);
+    return card;
+  }));
+}
+
+function paintIcons() {
+  $("icons").replaceChildren(...last.map(i => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.id = i.id;
+    b.setAttribute("aria-pressed", chosen.includes(i.id));
+    b.innerHTML = i.svg;
+    b.append(T(i.name, i.name_en));
+    if (i.steered && i.before !== i.place) b.append(Object.assign(document.createElement("small"), { textContent: T(`${i.before}→${i.place}위`, `${i.before} → ${i.place}`) }));
+    return b;
+  }));
+  paintFeedback();
+}
+
+function paintFeedback() {
+  const names = kind => [...votes].filter(([, v]) => v === kind).map(([id]) => { const i = picker.icons.find(i => i.id === id); return T(i.name, i.name_en); }).join(", ");
+  const liked = names("like"), disliked = names("dislike");
+  $("moved").textContent = [liked && T(`넣은 그림: ${liked}`, `Added: ${liked}`), disliked && T(`뺀 그림: ${disliked}`, `Removed: ${disliked}`)].filter(Boolean).join(" · ");
+  $("feedback").hidden = !votes.size && !applied.size;
+  $("again").hidden = votes.size === applied.size && [...votes].every(([id, v]) => applied.get(id) === v);
+  $("undo").hidden = !applied.size;
+}
+
+// New suggestions that follow the given feedback. Another phrase starts without any.
+const suggest = feedback => { votes = new Map(feedback); applied = new Map(feedback); chosen = null; return make(true); };
+const fresh = () => { seed = 0; return suggest(); };
+// On a phone the code is far below the form, so bring it and its status line into view.
+const show = () => { if (matchMedia("(max-width: 760px)").matches) $("paper").scrollIntoView({ behavior: "smooth" }); };
+const examples = () => paintExamples($("examples"), picker, phrase => { $("phrase").value = phrase; fresh().then(show); });
+
+document.addEventListener("langchange", () => {
+  if (message) $("status").textContent = T(...message);
+  if (!picker) return;
+  examples();
+  // Swap an untouched example for its translation; words the visitor typed stay.
+  const phrase = translated(picker, $("phrase").value);
+  if (phrase) { $("phrase").value = phrase; fresh(); } else if (last) { paintIcons(); paintWays(); }
+});
+
+$("form").onsubmit = e => { e.preventDefault(); if (picker) fresh().then(show); };
+$("model").onclick = e => { if (e.target.closest("button")) show(); };
+$("subtract").onclick = e => {
+  const b = e.target.closest("button");
+  if (!b || (b.dataset.on === "1") === subtract) return;
+  subtract = b.dataset.on === "1";
+  for (const x of $("subtract").querySelectorAll("button")) x.setAttribute("aria-pressed", x === b);
+  suggest(applied);
+};
+$("ways").onclick = e => {
+  const key = e.target.closest("button")?.dataset.method;
+  if (!key || key === method) return;
+  method = key;
+  chosen = null;
+  votes = new Map(applied);
+  make().then(() => $("ways").querySelector("[aria-pressed=true]").focus({ preventScroll: true }));
+};
+$("icons").onclick = e => {
+  const id = e.target.closest("button")?.dataset.id;
+  if (!id) return;
+  const next = chosen.includes(id) ? chosen.filter(i => i !== id) : [...chosen, id];
+  if (!next.length) return say("그림은 하나 이상 골라 주세요.", "Please keep at least one drawing.", true);
+  chosen = next;
+  // Clicking an icon again takes the feedback back.
+  if (votes.has(id)) votes.delete(id); else votes.set(id, next.includes(id) ? "like" : "dislike");
+  e.target.closest("button").setAttribute("aria-pressed", chosen.includes(id));
+  make();
+};
+$("again").onclick = () => suggest(votes);
+$("undo").onclick = () => suggest();
+$("shuffle").onclick = () => { seed++; make(); };
+
+function save(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function pngBlob(size = 1350) {
+  const image = new Image();
+  image.src = "data:image/svg+xml," + encodeURIComponent(svg.replace("<svg ", `<svg width="${size}" height="${size}" `));
+  await image.decode();
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  c.getContext("2d").drawImage(image, 0, 0);
+  return new Promise(done => c.toBlob(done, "image/png"));
+}
+$("svg").onclick = () => save(new Blob([svg], { type: "image/svg+xml" }), "qr.svg");
+$("png").onclick = async () => save(await pngBlob(), "qr.png");
+
+try {
+  picker = await start();
+  examples();
+  $("phrase").value ||= T(...picker.examples[0]);
+  await fresh();
+} catch (e) { explainError(e, say); }
+</script>
+</body>
+</html>

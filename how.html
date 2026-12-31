@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-ko="그림 QR의 원리" data-en="How the drawing QR codes work">그림 QR의 원리</title>
+<script src="src/lang.js"></script>
+<script src="src/compare.js"></script>
+<style>
+:root { color-scheme: light; --bg: #eee9df; --card: #fff; --text: #1b1b1b; --dim: #6a6660; --line: #d9d4ca; --accent: #b4491f; --cool: #2f6f8f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 20px 96px; }
+a { color: var(--accent); }
+h1 { font-size: 32px; line-height: 1.25; margin: 12px 0; letter-spacing: -.02em; }
+h2 { font-size: 23px; line-height: 1.35; margin: 60px 0 8px; }
+h3 { font-size: 18px; margin: 28px 0 6px; }
+p { margin: 0 0 14px; }
+.dim { color: var(--dim); }
+.card { background: var(--card); border-radius: 10px; padding: 18px; margin: 16px 0; }
+label { display: block; font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+input { width: 100%; font: inherit; color: inherit; padding: 9px 12px; margin: 0 0 12px; border: 1.5px solid var(--text); border-radius: 8px; background: #fff; }
+button { font: inherit; font-size: 15px; color: inherit; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+form > button { background: var(--text); border-color: var(--text); color: #fff; font-weight: 700; }
+button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+#msg, #toyMsg { margin: 10px 0 0; min-height: 1.75em; }
+canvas { display: block; width: 100%; height: 30px; image-rendering: pixelated; border-radius: 4px; margin: 0 0 12px; }
+.strip { margin: 0 0 4px; font-size: 15px; }
+.sum { margin: 0; } b { font-variant-numeric: tabular-nums; }
+.bar { display: grid; grid-template-columns: 32px 110px minmax(0, 1fr) 52px; gap: 10px; align-items: center; font-size: 15px; line-height: 1.3; margin: 5px 0; }
+.bar i { display: block; height: 13px; border-radius: 3px; background: #b8b2a6; }
+.bar.used i { background: var(--accent); }
+.bar b { text-align: right; font-weight: 500; }
+.bar svg { width: 32px; height: 32px; }
+.way { background: var(--card); border-radius: 10px; padding: 14px; } .way h4 { margin: 0; font-size: 17px; } .way p { font-size: 14px; line-height: 1.5; margin: 0 0 8px; color: var(--dim); }
+.shift { grid-template-columns: 1fr 1fr; margin: 16px 0; }
+@media (max-width: 760px) { .shift { grid-template-columns: minmax(0, 1fr); } }
+.votes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0 0 16px; }
+.votes div { padding: 8px 4px; border: 1.5px solid var(--line); border-radius: 8px; text-align: center; font-size: 13px; line-height: 1.3; }
+.votes svg { display: block; width: 34px; height: 34px; margin: 0 auto; }
+.votes button { padding: 3px 6px; margin: 6px 1px 0; font-size: 12px; }
+.votes [data-vote=dislike][aria-pressed=true] { border-color: var(--cool); color: var(--cool); }
+.scroll { overflow-x: auto; } .sums .plus { color: var(--accent); } .sums .minus { color: var(--cool); } .sums b { color: var(--text); }
+.note { margin-top: 14px; font-weight: 600; }
+.cut { border-top: 1px dashed var(--dim); margin: 10px 0; padding-top: 4px; font-size: 14px; color: var(--dim); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 10px; }
+.one { max-width: 440px; margin: 16px auto; }
+figure { margin: 0; } figcaption { font-size: 15px; margin-top: 6px; }
+.pic { background: #fff; aspect-ratio: 1; } .pic svg { display: block; width: 100%; height: 100%; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; }
+.key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; }
+.terms { margin: 18px 0; padding: 2px 18px; border-left: 3px solid var(--cool); }
+.terms div { padding: 7px 0; } .terms dt { font-weight: 600; } .terms dd { margin: 0; font-size: 15px; line-height: 1.65; color: var(--dim); }
+.toy { display: grid; grid-template-columns: repeat(8, 38px); gap: 4px; margin: 0 0 12px; }
+.toy i { aspect-ratio: 1; border: 1.5px solid var(--text); border-radius: 4px; }
+.toy i.on { background: var(--text); }
+.toy i.off { outline: 3px solid #d8432b; outline-offset: 1px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0; }
+.photos img { display: block; width: 100%; }
+@media (max-width: 560px) { .two { gap: 10px; } .photos { grid-template-columns: 1fr 1fr; } .toy { grid-template-columns: repeat(8, minmax(0, 1fr)); } .bar { grid-template-columns: 28px 84px minmax(0, 1fr) 46px; gap: 8px; } }
+</style>
+</head>
+<body>
+<main>
+<a href="./"><span data-l="ko" lang="ko">← QR 만들러 가기</span><span data-l="en" lang="en">← Make a QR code</span></a>
+<h1><span data-l="ko" lang="ko">그림이 들어간 QR이 어떻게 읽힐까?</span><span data-l="en" lang="en">How can a QR code full of drawings still scan?</span></h1>
+<p><span data-l="ko" lang="ko">두 가지 일이 이어져요. 먼저 <strong>임베딩(embedding)</strong>으로 문구에 어울리는 그림을 고르고, 그다음 <strong>QR의 빈 공간</strong>을 계산해서 그림과 데이터가 서로 어긋나지 않게 맞춰요. 임베딩은 1번에서만 쓰이고, 2번부터는 일반 계산이에요. 모두 이 브라우저 안에서 일어나요.</span><span data-l="en" lang="en">Two jobs follow each other. First, <strong>embedding</strong> picks drawings that suit your words. Then the program works out the <strong>unused space of the QR code</strong> so that the drawings and the data agree. Embedding is used only in step 1. Everything from step 2 on is ordinary calculation. All of it happens in this browser.</span></p>
+<p class="dim"><span data-l="ko" lang="ko">문구를 바꾸면 아래 그림과 숫자가 모두 실제로 다시 계산돼요. 파란 줄이 있는 칸은 용어 설명이라 건너뛰어도 돼요.</span><span data-l="en" lang="en">Change the words and every picture and number below is calculated again. The blocks with a blue line explain terms, and you can skip them.</span></p>
+<form id="form" class="card">
+<label for="phrase"><span data-l="ko" lang="ko">문구</span><span data-l="en" lang="en">Words</span></label><input type="text" id="phrase" maxlength="200" autocomplete="off">
+<label for="link"><span data-l="ko" lang="ko">링크</span><span data-l="en" lang="en">Link</span></label><input type="text" id="link" value="https://example.com/books" autocomplete="off" spellcheck="false">
+<button><span data-l="ko" lang="ko">계산하기</span><span data-l="en" lang="en">Calculate</span></button><div class="examples" id="examples" role="group" data-attr="aria-label" data-aria-label-ko="예시 문구" data-aria-label-en="Example phrases"></div><div class="model" id="model" hidden></div><p id="msg" role="status"></p>
+</form>
+
+<h2><span data-l="ko" lang="ko">1. 문구와 가까운 그림을 골라요</span><span data-l="en" lang="en">1. Pick the drawings closest to your words</span></h2>
+<p><span data-l="ko" lang="ko">그림 120개에는 저마다 뜻을 적은 설명이 붙어 있어요. EmbeddingGemma 2라는 모델이 설명과 문구를 각각 <strong>숫자 768개</strong>로 바꿔요. 뜻이 비슷하면 숫자도 비슷해요.</span><span data-l="en" lang="en">Each of the 120 drawings has a description of its meaning. A model called EmbeddingGemma 2 turns each description, and your words, into <strong>768 numbers</strong>. Similar meanings give similar numbers.</span></p>
+<div class="card"><p class="strip" id="aName"></p><canvas id="a" width="768" height="1"></canvas><p class="strip" id="bName"></p><canvas id="b" width="768" height="1"></canvas>
+<p class="sum"><span data-l="ko" lang="ko">같은 자리끼리 곱해서 모두 더한 점수: </span><span data-l="en" lang="en">Multiply matching positions and add them up: </span><b data-v="score"></b></p></div>
+<p><span data-l="ko" lang="ko">그림의 숫자는 미리 계산해 두었고, 이 점수를 120개 모두에 대해 구해 높은 순서로 줄을 세워요.</span><span data-l="en" lang="en">The numbers for the drawings were calculated beforehand. The program scores all 120 and sorts them.</span></p>
+<div class="card" id="bars"></div>
+<dl class="terms"><div><dt><span data-l="ko" lang="ko">임베딩(embedding)</span><span data-l="en" lang="en">Embedding</span></dt><dd><span data-l="ko" lang="ko">글이나 그림의 뜻을 숫자 목록으로 바꾼 것이에요. 그 목록을 벡터(vector)라고 불러요.</span><span data-l="en" lang="en">The meaning of a text or picture written as a list of numbers. The list is called a vector.</span></dd></div><div><dt><span data-l="ko" lang="ko">코사인 유사도(cosine similarity)</span><span data-l="en" lang="en">Cosine similarity</span></dt><dd><span data-l="ko" lang="ko">두 벡터가 얼마나 같은 방향을 가리키는지 나타내는 점수예요. 여기서는 벡터 길이를 모두 1로 맞춰 둬서, 곱해서 더한 값이 바로 코사인 유사도예요.</span><span data-l="en" lang="en">A score for how closely two vectors point the same way. All vectors here have length 1, so multiplying and adding gives the cosine directly.</span></dd></div></dl>
+
+<h3><span data-l="ko" lang="ko">공통 성분 제거: 모든 문구가 닮은 부분을 빼요</span><span data-l="en" lang="en">Common component removal: subtract what all phrases share</span></h3>
+<p><span data-l="ko" lang="ko">이대로 쓰면 고양이처럼 몇몇 그림이 아무 문구에나 끼어들어요. 문구 벡터에는 “짧은 안내 문구”처럼 <strong>모든 문구가 함께 가진 부분</strong>이 섞여 있기 때문이에요. 그래서 평소에 쓸 만한 문구 80개의 벡터를 평균 내어 그 부분을 구하고, 내 문구의 벡터에서 빼요. 그러면 이 문구만의 뜻이 남아요.</span><span data-l="en" lang="en">Used as they are, a few drawings such as the cat turn up for almost any words. Every phrase vector contains <strong>a part that all phrases share</strong>, something like “a short notice”. The program averages the vectors of 80 ordinary phrases to find that part, and subtracts it from the vector of your words. What is special about your words remains.</span></p>
+<div class="ways shift" id="shift"></div>
+<p><span data-l="ko" lang="ko">제거한 뒤의 8개를 QR에 쓰고, 1등을 가장 크게 그려요. 제거한 뒤의 점수는 “평소보다 얼마나 더 가까운가”라서 숫자가 훨씬 작아요. 어떤 문구에서는 순위가 거의 그대로예요. 시험 문구 30개에서 1등이 맞은 것은 제거 전 29개, 제거한 뒤 30개였어요.</span><span data-l="en" lang="en">The eight drawings after subtracting go into the QR code, with the winner largest. A score now says how much closer than usual a drawing is, so the numbers are much smaller. For some words the order hardly changes. On 30 test phrases the winner was right 29 times before subtracting and 30 times after.</span></p>
+<h3><span data-l="ko" lang="ko">고른 그림 쪽으로 문구를 옮겨요</span><span data-l="en" lang="en">Move your words toward the drawings you like</span></h3>
+<p><span data-l="ko" lang="ko">첫 화면에서 그림을 넣거나 빼고 “내 선택으로 다시 추천받기”를 누르면 추천이 바뀌어요. 지도를 떠올려 보세요. 뜻이 비슷한 그림은 가까이 모여 있고, 내 문구도 지도 위의 한 점이에요. <strong>좋아하는 그림 쪽으로 점을 조금 옮기고, 싫어하는 그림에서는 조금 멀어지게 한 다음</strong> 가까운 그림을 다시 찾아요.</span><span data-l="en" lang="en">On the first page you can add or remove drawings and press “Suggest again from my choices”. Think of a map. Drawings with similar meanings sit close together, and your words are one point on it. The program <strong>moves that point a little toward the drawings you like and a little away from those you do not</strong>, then looks for the closest drawings again.</span></p>
+<p><span data-l="ko" lang="ko">직접 눌러 보세요. 아래 표가 바로 다시 계산돼요.</span><span data-l="en" lang="en">Try it. The table below is calculated again at once.</span></p>
+<div class="card"><div class="votes" id="votes"></div><div class="scroll"><table class="scores sums" id="sums"></table></div></div>
+<p><span data-l="ko" lang="ko">표를 옆으로 읽으면 계산이 그대로 보여요. <strong>원래 점수에, 좋아하는 그림과 닮은 만큼 더하고, 싫어하는 그림과 닮은 만큼 빼면 새 점수</strong>예요. 그래서 누르지 않은 그림도 함께 오르내려요. 커피잔을 좋아하면 닮은 찻주전자의 점수도 올라가는 식이에요.</span><span data-l="en" lang="en">Read a row from left to right to see the sum. <strong>Start with the first score, add for likeness to the drawings you like, and subtract for likeness to those you do not.</strong> That is why drawings you never touched move too. If you like the coffee cup, the score of the similar teapot rises as well.</span></p>
+<p class="dim"><span data-l="ko" lang="ko">AI 모델이 새로 배우는 것은 아니에요. 지금 문구의 점만 잠깐 옮기고, 문구를 바꾸거나 페이지를 새로 고치면 사라져요. 세게 옮기면 원래 문구에 맞던 그림까지 밀려나서 조금만 옮겨요. 이 방법을 로치오(Rocchio) 피드백이라고 해요.</span><span data-l="en" lang="en">The AI model does not learn anything. Only the point for your current words moves, and it is forgotten when you change the words or reload the page. The move is small, because a strong one also pushes out drawings that suited your words. This method is called Rocchio feedback.</span></p>
+<h3><span data-l="ko" lang="ko">글로 찾을까, 그림으로 찾을까?</span><span data-l="en" lang="en">Search by description or by picture?</span></h3>
+<p><span data-l="ko" lang="ko">지금까지는 문구를 그림의 <strong>설명 글</strong>과 비교했어요. 그런데 EmbeddingGemma 2는 <strong>멀티모달</strong> 모델이라 이미지도 같은 768개 숫자로 바꿀 수 있어요. 그래서 문구를 <strong>그림 자체</strong>와 바로 비교할 수도 있어요. 공통 성분을 제거한 뒤 세 방식이 고른 8개예요.</span><span data-l="en" lang="en">So far the program compared your words with each drawing's <strong>description</strong>. EmbeddingGemma 2 is <strong>multimodal</strong>, so it can also turn an image into the same kind of 768 numbers. That lets the program compare your words with <strong>the drawing itself</strong>. Here are the eight drawings each way picks after the shared part is subtracted.</span></p>
+<div class="ways" id="ways"></div>
+<p id="same" class="note"></p>
+<p><span data-l="ko" lang="ko">결과가 다른 이유는 보는 것이 달라서예요. 설명 글에는 “카페, 라떼, 쉬는 시간”처럼 쓰임새가 적혀 있지만, 그림에는 굵은 선 몇 개뿐이에요. 시험 문구 30개에서 1등이 맞은 것은 글이 30개, 그림이 25개, 둘 다 쓰면 30개였어요. 그래서 처음에는 글로 찾고, 첫 화면에서 방식을 바꿀 수 있어요.</span><span data-l="en" lang="en">The results differ because each way sees something different. A description lists uses such as “cafe, latte, break time”, while a drawing is only a few thick lines. On 30 test phrases, the winner was right 30 times by description, 25 times by picture and 30 times with both. The program therefore starts with descriptions, and you can switch on the first page.</span></p>
+<p class="dim"><span data-l="ko" lang="ko">글 점수와 그림 점수는 나오는 범위가 달라요. 숫자는 같은 열 안에서만 비교하세요. 둘 다 쓸 때는 두 점수의 범위를 먼저 맞춘 다음 섞어요.</span><span data-l="en" lang="en">Description scores and picture scores fall in different ranges, so compare numbers only within one column. When both are used, the program puts them on the same scale before mixing them.</span></p>
+
+<h2><span data-l="ko" lang="ko">2. QR에는 비어 있는 자리가 많아요</span><span data-l="en" lang="en">2. A QR code has a lot of unused space</span></h2>
+<p><span data-l="ko" lang="ko">QR은 칸 하나가 0 아니면 1이에요. 검은 칸이 1처럼 쓰여요. 이 크기(37×37칸)에서는 링크가 데이터 자리를 다 채우지 못하고, 보통은 남는 곳을 정해진 값으로 채워요. 판독기는 링크 끝 표시를 만나면 읽기를 멈추기 때문에 <strong>그 뒤에는 무엇이 있어도 상관없어요.</strong></span><span data-l="en" lang="en">Each cell of a QR code is a 0 or a 1, drawn light or dark. At this size (37×37 cells) the link does not fill the data area, and ordinary codes pad the rest with fixed values. A reader stops at the end-of-link mark, so <strong>anything may follow it.</strong></span></p>
+<div class="two"><figure><div class="pic" id="plain"></div><figcaption><span data-l="ko" lang="ko">평범한 QR</span><span data-l="en" lang="en">An ordinary QR code</span></figcaption></figure><figure><div class="pic" id="where"></div><figcaption><span data-l="ko" lang="ko">칸마다 맡은 일</span><span data-l="en" lang="en">What each cell is for</span></figcaption></figure></div>
+<p class="keys"><span class="key"><i style="background:#e07a3f"></i><span data-l="ko" lang="ko">링크</span><span data-l="en" lang="en">link</span></span><span class="key"><i style="background:#9fd0ea"></i><span data-l="ko" lang="ko">빈자리</span><span data-l="en" lang="en">unused</span></span><span class="key"><i style="background:#b9a5e6"></i><span data-l="ko" lang="ko">복구용</span><span data-l="en" lang="en">repair</span></span><span class="key"><i style="background:#1b1b1b"></i><span data-l="ko" lang="ko">위치 표시</span><span data-l="en" lang="en">position marks</span></span><span class="key"><i style="background:#9b958b"></i><span data-l="ko" lang="ko">형식 정보</span><span data-l="en" lang="en">format</span></span></p>
+<p><span data-l="ko" lang="ko">지금 링크는 <b data-v="link"></b>바이트를 쓰고, 빈자리는 <b data-v="free"></b>바이트예요. 링크가 길어지면 주황색이 왼쪽으로 늘어나서 그림 자리가 줄어요.</span><span data-l="en" lang="en">Your link uses <b data-v="link"></b> bytes and leaves <b data-v="free"></b> bytes unused. A longer link pushes the orange area to the left and leaves less room for drawings.</span></p>
+<dl class="terms"><div><dt><span data-l="ko" lang="ko">바이트(byte)</span><span data-l="en" lang="en">Byte</span></dt><dd><span data-l="ko" lang="ko">0과 1이 8개 모인 묶음이에요. QR에서는 칸 8개예요.</span><span data-l="en" lang="en">A group of eight 0s and 1s, so eight cells of the code.</span></dd></div><div><dt><span data-l="ko" lang="ko">오류 정정(error correction)</span><span data-l="en" lang="en">Error correction</span></dt><dd><span data-l="ko" lang="ko">일부 칸이 가려지거나 잘못 읽혀도 원래 내용을 되살리는 방법이에요. 복구용 <span data-v="repair"></span>바이트로 잘못된 바이트를 최대 13개까지 고칠 수 있어요. QR은 리드-솔로몬 부호(Reed-Solomon code)를 써요.</span><span data-l="en" lang="en">A way to restore the content when some cells are covered or misread. The <span data-v="repair"></span> repair bytes can fix up to 13 wrong bytes. QR codes use the Reed-Solomon code.</span></dd></div></dl>
+
+<h2><span data-l="ko" lang="ko">3. 그림 밑의 칸을 그림에 맞춰요</span><span data-l="en" lang="en">3. Make the cells under a drawing match it</span></h2>
+<p><span data-l="ko" lang="ko">그림을 그냥 덮으면 많은 칸이 원래 값과 어긋나요. 아래 왼쪽의 빨간 칸이 그런 곳이에요. 그래서 거꾸로, 빈자리 값을 잘 골라서 <strong>그림 선 밑은 검은 칸, 그림 안쪽은 흰 칸</strong>이 저절로 나오게 해요.</span><span data-l="en" lang="en">If a drawing simply covers the code, many cells no longer have the right value. Those are the red cells on the left. So the program works backwards. It chooses the unused values so that <strong>cells under a line come out dark and cells inside a drawing come out light.</strong></span></p>
+<div class="two"><figure><div class="pic" id="clash"></div><figcaption><span data-l="ko" lang="ko">그냥 덮었을 때</span><span data-l="en" lang="en">Drawings simply placed on top</span></figcaption></figure><figure><div class="pic" id="solved"></div><figcaption><span data-l="ko" lang="ko">빈자리를 계산해 맞춘 뒤</span><span data-l="en" lang="en">After solving for the unused space</span></figcaption></figure></div>
+<p><span data-l="ko" lang="ko">그림이 차지한 <b data-v="zone"></b>칸 가운데 어긋난 칸이 <b data-v="clashes"></b>개였는데, 맞춘 뒤에는 일부러 틀리게 둔 바이트가 <b data-v="wrong"></b>개예요.</span><span data-l="en" lang="en">The drawings claim <b data-v="zone"></b> cells, and <b data-v="clashes"></b> of them were wrong. After solving, <b data-v="wrong"></b> bytes are left wrong on purpose.</span></p>
+<h3><span data-l="ko" lang="ko">직접 맞춰 보세요</span><span data-l="en" lang="en">Try it yourself</span></h3>
+<p><span data-l="ko" lang="ko">빈자리 스위치 하나를 바꾸면 그 칸만 바뀌는 게 아니라 복구용 칸도 함께 뒤집혀요. 스위치 네 개로 아래 줄을 목표와 똑같이 만들어 보세요. 실제로는 스위치가 수백 개라서 컴퓨터가 풀어요.</span><span data-l="en" lang="en">Flipping one unused switch also flips some repair cells. Use the four switches to make the lower row match the target. The real code has hundreds of switches, so the computer solves it.</span></p>
+<div class="card" id="toy"><p><span data-l="ko" lang="ko">목표</span><span data-l="en" lang="en">Target</span></p><div class="toy" id="goal"></div><p><span data-l="ko" lang="ko">지금</span><span data-l="en" lang="en">Now</span></p><div class="toy" id="now"></div><div class="row" id="switches"></div><p id="toyMsg" role="status"></p></div>
+<dl class="terms"><div><dt><span data-l="ko" lang="ko">XOR</span><span data-l="en" lang="en">XOR</span></dt><dd><span data-l="ko" lang="ko">두 값이 다르면 1, 같으면 0이 되는 계산이에요. 스위치를 한 번 누르면 뒤집히고, 두 번 누르면 원래대로 돌아오는 것과 같아요.</span><span data-l="en" lang="en">A calculation that gives 1 when two values differ and 0 when they match. It works like a switch: one press flips, two presses undo.</span></dd></div><div><dt><span data-l="ko" lang="ko">가우스 소거법(Gaussian elimination)</span><span data-l="en" lang="en">Gaussian elimination</span></dt><dd><span data-l="ko" lang="ko">방정식이 여러 개일 때 하나씩 정리해 나가며 푸는 방법이에요. 스위치마다 무엇이 뒤집히는지 알면, 목표를 만드는 조합을 한 번에 구할 수 있어요.</span><span data-l="en" lang="en">A way to solve many equations by clearing them one at a time. Once you know what each switch flips, it finds the combination that reaches the target.</span></dd></div></dl>
+
+<h2><span data-l="ko" lang="ko">4. 선을 살짝 휘어요</span><span data-l="en" lang="en">4. Bend the lines a little</span></h2>
+<p><span data-l="ko" lang="ko">판독기는 칸의 가운데(빨간 점)가 어두운지 봐요. 그림 선이 가운데를 반만 스치면 어떤 카메라는 검다고, 어떤 카메라는 희다고 읽어요. 그래서 선을 반 칸보다 적게 휘어, 가운데를 확실히 덮거나 확실히 비켜 가게 해요.</span><span data-l="en" lang="en">A reader checks whether the centre of each cell (red dot) is dark. When a line only grazes the centre, one camera reads dark and another reads light. So the program bends the lines by less than half a cell, until each centre is clearly covered or clearly free.</span></p>
+<div class="two"><figure><div class="pic" id="bend0"></div><figcaption><span data-l="ko" lang="ko">원래 그림</span><span data-l="en" lang="en">Original drawing</span></figcaption></figure><figure><div class="pic" id="bend1"></div><figcaption><span data-l="ko" lang="ko">휜 뒤</span><span data-l="en" lang="en">After bending</span></figcaption></figure></div>
+<p><span data-l="ko" lang="ko">그림 10개를 넣은 시험용 QR 24개를 아주 작게 줄였을 때, 처음에는 하나도 읽히지 않았어요. 덜 휘어도 되는 자리를 찾고 선을 휘었더니 20개가 읽혔어요. 지금은 그림을 8개까지만 넣고, 그래도 안 읽히면 배치를 바꿔 다시 그려요.</span><span data-l="en" lang="en">We shrank 24 test codes with ten drawings each to a very small size. At first none could be read. After finding better positions and bending the lines, 20 could. The app now uses at most eight drawings, and it draws a new layout when a code fails.</span></p>
+
+<h2><span data-l="ko" lang="ko">5. 남은 점을 줄이고 이어요</span><span data-l="en" lang="en">5. Remove and join the remaining dots</span></h2>
+<p><span data-l="ko" lang="ko">쓰고 남은 빈자리는 검은 칸을 흰 칸으로 바꾸는 데 써요. 그래도 남는 검은 칸은 이웃끼리 이어 펜으로 그은 선처럼 그려요. 선은 칸 가운데를 모두 지나기 때문에 판독기에는 점과 똑같이 보여요. 링크가 있는 오른쪽은 값을 바꿀 수 없어서 선이 가장 많아요.</span><span data-l="en" lang="en">Any unused space that is still left turns dark cells light. Dark cells that remain are joined with their neighbours into pen strokes. The strokes pass through every cell centre, so a reader sees the same thing as dots. The right side holds the link and cannot change, so it keeps the most strokes.</span></p>
+<div class="one"><figure><div class="pic" id="final"></div><figcaption><span data-l="ko" lang="ko">완성된 QR</span><span data-l="en" lang="en">The finished code</span></figcaption></figure></div>
+
+<h2><span data-l="ko" lang="ko">6. 여러 상황에서 읽어 봐요</span><span data-l="en" lang="en">6. Read it back in different conditions</span></h2>
+<p><span data-l="ko" lang="ko">완성된 그림을 여섯 가지 촬영 상황으로 바꾸고, 브라우저 안에서 도는 QR 판독기(ZXing)로 읽어요. 원래 링크가 정확히 나오면 통과예요.</span><span data-l="en" lang="en">The finished picture is changed to imitate six camera conditions and read with a QR reader that runs in the browser (ZXing). It passes when the reader returns the exact link.</span></p>
+<div class="photos" id="photos"></div>
+<p class="dim"><span data-l="ko" lang="ko">컴퓨터로 흉내 낸 사진이라 실제 휴대폰, 인쇄 상태, 조명과는 달라요. 쓰기 전에 꼭 직접 찍어 보세요.</span><span data-l="en" lang="en">These are simulated photos. Real phones, prints and lighting differ, so scan it yourself before using it.</span></p>
+
+</main>
+<script type="module">
+import { cleanLink } from "./src/maker.js";
+import { steps } from "./src/explain.js";
+import { AWAY, TOWARD, dot } from "./src/pick.js";
+import { explainError, paintExamples, start, translated, vectorFor } from "./src/page.js";
+
+const $ = id => document.getElementById(id);
+const put = (key, value) => { for (const e of document.querySelectorAll(`[data-v="${key}"]`)) e.textContent = value; };
+const NAMES = { "full size": ["원본 크기", "Full size"], "600 px": ["중간 크기", "Medium size"], "far (180 px)": ["아주 작게", "Very small"], "blurred": ["많이 흐리게", "Very blurry"], "tilted": ["비스듬히", "At an angle"], "dim": ["어둡게", "Dim light"] };
+let picker = null, data = null, latest = 0, message = null;
+
+function say(ko, en) { message = [ko, en]; $("msg").textContent = T(ko, en); }
+
+function strip(canvas, v) {
+  const c = canvas.getContext("2d"), top = Math.max(...v.map(Math.abs));
+  v.forEach((x, i) => { c.fillStyle = `rgba(${x > 0 ? "180,73,31" : "47,111,143"},${Math.min(1, Math.abs(x) / top * 2.5)})`; c.clearRect(i, 0, 1, 1); c.fillRect(i, 0, 1, 1); });
+}
+
+function draw() {
+  if (!data) return;
+  const r = data.ranked, low = r.at(-1).score, name = i => T(i.name, i.name_en);
+  strip($("a"), data.vector); strip($("b"), data.closest);
+  $("aName").textContent = T("내 문구", "Your words") + ": " + data.phrase;
+  $("bName").textContent = T("1등 그림", "Winning drawing") + ": " + name(r[0]) + " (" + r[0].description + ")";
+  put("score", r[0].score.toFixed(3));
+  const bar = (i, k) => {
+    const d = document.createElement("div");
+    d.className = "bar" + (k < 8 ? " used" : "");
+    d.innerHTML = i.svg + `<span></span><i style="width:${Math.max(1, (i.score - low) / (r[0].score - low) * 100)}%"></i><b>${i.score.toFixed(3)}</b>`;
+    d.children[1].textContent = `${k + 1}. ${name(i)}`;
+    return d;
+  };
+  const cut = text => Object.assign(document.createElement("p"), { className: "cut", textContent: text });
+  $("bars").replaceChildren(...r.slice(0, 8).map(bar), cut(T("여기까지가 앞의 8개예요", "These are the first eight")), ...r.slice(8, 11).map((i, k) => bar(i, k + 8)), cut(T("120등", "Last place")), bar(r.at(-1), r.length - 1), cut(T("막대는 꼴찌 점수를 0으로 두고 그려서 차이가 크게 보여요.", "Bars start at the last-place score, so differences look larger than they are.")));
+  $("shift").replaceChildren(...[["제거 전", "Before removal", r.slice(0, 8)], ["제거한 뒤", "After removal", data.used]].map(([ko, en, icons]) => {
+    const card = document.createElement("div");
+    card.className = "way";
+    card.innerHTML = `<h4>${T(ko, en)}</h4>`;
+    card.append(scoreTable("text", icons));
+    return card;
+  }));
+  paintVotes();
+  $("ways").replaceChildren(...Object.entries(METHODS).map(([key, m]) => {
+    const card = document.createElement("div");
+    card.className = "way";
+    card.innerHTML = `<h4>${T(...m.name)}</h4><p>${T(...m.how)}</p>`;
+    card.append(scoreTable(key, data.ways[key]));
+    return card;
+  }));
+  $("same").textContent = overlap(data.ways);
+  for (const [k, v] of Object.entries(data.numbers)) put(k, v);
+  for (const [k, v] of Object.entries(data.pictures)) $(k).innerHTML = v;
+  data.bend.forEach((v, k) => $("bend" + k).innerHTML = v);
+  $("photos").replaceChildren(...data.photos.map(p => {
+    const f = document.createElement("figure"), label = T(...NAMES[p.name]), result = p.ok ? T("읽혔어요", "read") : T("못 읽었어요", "not read");
+    f.append(Object.assign(new Image(), { src: p.src, alt: label }), Object.assign(document.createElement("figcaption"), { textContent: `${label}: ${result}` }));
+    return f;
+  }));
+}
+
+// Feedback demo: the first twelve drawings with two buttons each, and the sum behind every new score.
+let votes = new Map();
+function paintVotes() {
+  const name = i => T(i.name, i.name_en), first = picker.ranking(data.query, "text");
+  $("votes").replaceChildren(...first.slice(0, 12).map(i => {
+    const box = document.createElement("div");
+    box.innerHTML = i.svg;
+    box.append(name(i), document.createElement("br"));
+    for (const [vote, ko, en] of [["like", "좋아요", "Like"], ["dislike", "별로예요", "No"]]) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: T(ko, en), onclick: () => {
+        if (votes.get(i.id) === vote) votes.delete(i.id); else votes.set(i.id, vote);
+        paintVotes();
+        $("votes").querySelector(`[data-id=${i.id}][data-vote=${vote}]`).focus({ preventScroll: true });
+      } });
+      b.dataset.id = i.id; b.dataset.vote = vote;
+      b.setAttribute("aria-pressed", votes.get(i.id) === vote);
+      b.setAttribute("aria-label", `${name(i)}: ${T(ko, en)}`);
+      box.append(b);
+    }
+    return box;
+  }));
+  const liked = picker.direction(votes, "like"), disliked = picker.direction(votes, "dislike"), old = new Map(first.map(i => [i.id, i]));
+  const signed = v => Math.abs(v) < 0.0005 ? "0" : (v < 0 ? "−" : "+") + Math.abs(v).toFixed(3);
+  $("sums").innerHTML = `<thead><tr><th scope="col" colspan="2">${T("새 순위", "New order")}</th><th scope="col">${T("원래 점수", "First score")}</th><th scope="col">${T("좋아요", "Liked")}</th><th scope="col">${T("별로예요", "Not liked")}</th><th scope="col">${T("새 점수", "New score")}</th></tr></thead><tbody></tbody>`;
+  for (const i of picker.ranking(data.query, "text", true, votes).slice(0, 8)) {
+    const row = $("sums").tBodies[0].insertRow(), was = old.get(i.id);
+    row.innerHTML = `<td>${i.svg}</td><th scope="row"></th><td>${was.text.toFixed(3)}</td><td class="plus">${liked ? signed(TOWARD * dot(i.vector, liked)) : "0"}</td><td class="minus">${disliked ? signed(-AWAY * dot(i.vector, disliked)) : "0"}</td><td><b>${i.text.toFixed(3)}</b></td>`;
+    row.children[1].textContent = `${i.place}. ${name(i)}`;
+    if (was.place !== i.place) row.children[1].append(Object.assign(document.createElement("small"), { textContent: T(`원래 ${was.place}위`, `was no. ${was.place}`) }));
+  }
+}
+
+// Small copy of a grey test photo.
+function photoUrl({ size, pixels }) {
+  const full = Object.assign(document.createElement("canvas"), { width: size, height: size }), small = Object.assign(document.createElement("canvas"), { width: 300, height: 300 });
+  const image = new ImageData(size, size);
+  pixels.forEach((v, i) => image.data.set([v, v, v, 255], 4 * i));
+  full.getContext("2d").putImageData(image, 0, 0);
+  const c = small.getContext("2d");
+  c.imageSmoothingQuality = "high";
+  c.drawImage(full, 0, 0, 300, 300);
+  return small.toDataURL("image/png");
+}
+
+async function run() {
+  const mine = ++latest, current = (...line) => { if (mine === latest) say(...line); };
+  try {
+    const link = cleanLink($("link").value), phrase = $("phrase").value.trim();
+    if (!phrase) return say("문구를 써 주세요.", "Please enter some words.");
+    const vector = await vectorFor(picker, phrase, $("model"), current);
+    if (mine !== latest) return;
+    say("계산하는 중이에요…", "Calculating…");
+    await new Promise(done => setTimeout(done, 20));
+    const ranked = picker.ranking(vector, "text", false).map(i => ({ ...i, score: i.text }));
+    const ways = Object.fromEntries(Object.keys(METHODS).map(m => [m, picker.ranking(vector, m).slice(0, 8)]));
+    const made = await steps(link, ways.text);
+    if (mine !== latest) return;
+    data = { ...made, photos: made.photos.map(p => ({ ...p, src: photoUrl(p.photo) })), ranked, ways, used: ways.text, query: vector, vector: [...vector], closest: [...ranked[0].vector], phrase };
+    // The first example opens with two votes, so there is something to see.
+    votes = new Map(picker.examples[0].includes(phrase) ? [["coffee", "like"], ["fox", "dislike"]] : []);
+  } catch (e) {
+    if (mine === latest) explainError(e, say);
+    return;
+  }
+  say("계산했어요. 아래 그림과 숫자가 바뀌었어요.", "Done. The pictures and numbers below are updated.");
+  draw();
+}
+
+// Four unused cells and the four repair cells that each of them also flips.
+const FLIPS = [[0, 4, 5], [1, 5, 6], [2, 4, 6, 7], [3, 5, 7]], GOAL = [1, 0, 1, 1, 0, 0, 1, 0];
+const pressed = [false, false, false, false];
+function toy() {
+  const now = Array(8).fill(0);
+  FLIPS.forEach((cells, k) => { if (pressed[k]) for (const c of cells) now[c] ^= 1; });
+  const cells = (v, mark) => v.map((x, i) => Object.assign(document.createElement("i"), { className: (x ? "on" : "") + (mark && x !== GOAL[i] ? " off" : "") }));
+  $("goal").replaceChildren(...cells(GOAL)); $("now").replaceChildren(...cells(now, true));
+  [...$("switches").children].forEach((b, k) => { b.textContent = T(`스위치 ${k + 1}`, `Switch ${k + 1}`); b.setAttribute("aria-pressed", pressed[k]); });
+  const wrong = now.filter((x, i) => x !== GOAL[i]).length;
+  $("toyMsg").textContent = wrong ? T(`${wrong}칸이 달라요.`, `${wrong} cells differ.`) : T("맞췄어요! 앞 네 칸은 스위치가 직접 정하고, 뒤 네 칸은 따라서 바뀌었어요.", "Solved! The switches set the first four cells directly, and the last four followed.");
+}
+for (const k of pressed.keys()) $("switches").append(Object.assign(document.createElement("button"), { type: "button", onclick: () => { pressed[k] = !pressed[k]; toy(); } }));
+
+const examples = () => paintExamples($("examples"), picker, phrase => { $("phrase").value = phrase; run(); });
+
+$("form").onsubmit = e => { e.preventDefault(); if (picker) run(); };
+document.addEventListener("langchange", () => {
+  if (message) $("msg").textContent = T(...message);
+  toy(); draw();
+  if (!picker) return;
+  examples();
+  // Swap an untouched example for its translation; words the visitor typed stay.
+  const phrase = translated(picker, $("phrase").value);
+  if (phrase) { $("phrase").value = phrase; run(); }
+});
+toy();
+try {
+  picker = await start();
+  examples();
+  $("phrase").value ||= T(...picker.examples[0]);
+  await run();
+} catch (e) { explainError(e, say); }
+</script>
+</body>
+</html>
